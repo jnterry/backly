@@ -9,6 +9,7 @@ Backly::Retenion - Utilities for dealing with snapshots
 use strict;
 use warnings;
 
+use Fcntl qw(LOCK_EX LOCK_NB);
 use File::Path qw(make_path);
 use POSIX;
 
@@ -16,6 +17,7 @@ use Backly::Retention qw(compute_retained);
 
 use Exporter qw(import);
 our @EXPORT_OK = qw(
+	lock_service
 	create_live_volume
 	create_snapshot
 	delete_snapshot
@@ -25,6 +27,25 @@ our @EXPORT_OK = qw(
 =head1 METHODS
 
 =over 4
+
+=item C<lock_service>
+
+Take an exclusive lock on the service directory. Keep the returned handle
+open until all work on the service has finished.
+
+=cut
+sub lock_service {
+	my ($serviceDir) = @_;
+	make_path($serviceDir);
+
+	open my $lock, '<', $serviceDir or die "Cannot open $serviceDir: $!\n";
+	unless (flock($lock, LOCK_EX | LOCK_NB)) {
+		die "Backup already running for $serviceDir\n" if $!{EWOULDBLOCK};
+		die "Cannot lock $serviceDir: $!\n";
+	}
+
+	return $lock;
+}
 
 =item C<create_live_volume>
 

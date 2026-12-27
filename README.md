@@ -25,6 +25,8 @@ While this "pull over ssh" model is unlikely to be as scalable as all servers in
 
 `backly` groups jobs into high level "services", each of which represents a logical bundle of data which can be backed up and restored in isolation. Backly manages an independent set of point-in-time snapshots for each service.
 
+Only one backup can run at a time for a given service directory. A second run exits immediately with an error. Backups of other services can still run in parallel.
+
 Each service may consist of multiple tasks, for example "rsync this directory", "dump this database", etc. Note that a service may consist of tasks which pull data from different physical machines.
 
 This allows `backly` to produce semi-consistent views of an entire service, for example, a backup of a CMS may pull both assets from a file server, and meta data about those assets from a seperate database server.
