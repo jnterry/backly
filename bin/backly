@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 use Backly::Config   qw(load_config);
-use Backly::Snapshot qw(create_live_volume create_snapshot delete_old_snapshots);
+use Backly::Snapshot qw(lock_service create_live_volume create_snapshot delete_old_snapshots);
 
 use File::Tee  qw(tee);
 use File::Path qw(make_path remove_tree);
@@ -39,6 +39,9 @@ sub main {
 	my $service     = _load_service_config($config, $cli->{service});
 	my $service_name = $service->{name} || $cli->{service};
 	my $service_dir  = $config->{destination} . "/" . $service_name;
+
+	# Hold the lock through snapshot cleanup and mirroring.
+	my $lock = lock_service($service_dir);
 
 	# Create a new btrfs subvolume for the live data
 	my $live_dir = create_live_volume($service_dir);
